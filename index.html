@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d">
+<title>مولّد يوزرات تيك توك</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px;background:radial-gradient(ellipse at top,#30101b 0,#09090d 55%);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#f8f8fa}
+main{max-width:540px;margin:30px auto;padding:22px;background:#121218;border:1px solid #85263b;border-radius:20px;box-shadow:0 18px 60px #0008}
+h1{margin:0;color:#ff526d;font-size:24px}
+p{color:#aaa;line-height:1.7}
+label{display:block;margin:17px 0 8px;color:#eee;font-weight:600}
+select,button{width:100%;font:inherit;border-radius:12px;padding:13px}
+select{background:#20202a;color:#fff;border:1px solid #51404a}
+button{border:0;background:#bd2445;color:#fff;font-weight:700;cursor:pointer}
+button:active{transform:scale(.985)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.secondary{background:#29232b;border:1px solid #57414a}
+#status{min-height:24px;margin-top:14px;color:#ffadbd;font-size:14px}
+#results{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.item{direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#21131a;border:1px solid #482633;border-radius:11px}
+.item strong{font-size:16px;letter-spacing:.5px}
+.item button{width:auto;padding:7px 10px;border-radius:8px;font-size:12px}
+.note{font-size:12px;color:#92929a;margin-top:18px}
+@media(max-width:380px){main{padding:16px}.actions{grid-template-columns:1fr}#results{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>مولّد يوزرات تيك توك</h1>
+  <p>أنشئ أسماء رباعية عشوائية من الحروف والأرقام، ثم انسخ الاسم الذي تريده.</p>
+
+  <label for="amount">عدد النتائج</label>
+  <select id="amount">
+    <option value="20">20 يوزر</option>
+    <option value="50" selected>50 يوزر</option>
+    <option value="100">100 يوزر</option>
+  </select>
+
+  <label for="kind">نوع اليوزر</label>
+  <select id="kind">
+    <option value="mixed">حروف وأرقام</option>
+    <option value="letters">حروف فقط</option>
+    <option value="digits">أرقام فقط</option>
+  </select>
+
+  <div class="actions">
+    <button id="generate" type="button">توليد اليوزرات</button>
+    <button id="copyAll" class="secondary" type="button">نسخ الكل</button>
+  </div>
+
+  <div id="status" role="status" aria-live="polite">اضغط «توليد اليوزرات» لعرض النتائج.</div>
+  <div id="results"></div>
+  <p class="note">تنبيه: هذه الأداة تولّد أسماء فقط ولا تتحقق من توفرها على تيك توك. التوفر غير مضمون وقد يتغير.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const amountEl = document.getElementById("amount");
+  const kindEl = document.getElementById("kind");
+  const generateEl = document.getElementById("generate");
+  const copyAllEl = document.getElementById("copyAll");
+  const resultsEl = document.getElementById("results");
+  const statusEl = document.getElementById("status");
+  let usernames = [];
+
+  function randomIndex(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const values = new Uint32Array(1);
+      window.crypto.getRandomValues(values);
+      return values[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  function makeUsername(chars) {
+    let value = "";
+    for (let i = 0; i < 4; i++) value += chars[randomIndex(chars.length)];
+    return value;
+  }
+
+  function copyText(value) {
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(area);
+    statusEl.textContent = copied ? "تم النسخ." : "تعذّر النسخ التلقائي؛ حدّد النص وانسخه يدوياً.";
+  }
+
+  function generate() {
+    const sets = {
+      mixed: "abcdefghijklmnopqrstuvwxyz0123456789",
+      letters: "abcdefghijklmnopqrstuvwxyz",
+      digits: "0123456789"
+    };
+    const chars = sets[kindEl.value] || sets.mixed;
+    const count = Number(amountEl.value);
+    const unique = new Set();
+    const possible = Math.pow(chars.length, 4);
+    const target = Math.min(count, possible);
+
+    while (unique.size < target) unique.add(makeUsername(chars));
+    usernames = Array.from(unique);
+
+    resultsEl.replaceChildren();
+    usernames.forEach((username) => {
+      const item = document.createElement("div");
+      item.className = "item";
+      const name = document.createElement("strong");
+      name.textContent = username;
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "نسخ";
+      copy.addEventListener("click", () => copyText(username));
+      item.append(name, copy);
+      resultsEl.appendChild(item);
+    });
+    statusEl.textContent = "تم إنشاء " + usernames.length + " يوزر.";
+  }
+
+  generateEl.addEventListener("click", generate);
+  copyAllEl.addEventListener("click", () => {
+    if (!usernames.length) {
+      statusEl.textContent = "ولّد النتائج أولاً.";
+      return;
+    }
+    copyText(usernames.join("\n"));
+  });
+  generate();
+})();
+</script>
+</body>
+</html>
